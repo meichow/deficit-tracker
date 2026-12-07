@@ -9,7 +9,7 @@
     if (location.search.indexOf('sample') !== -1) return 'sample/' + gid + '.csv'; // local test data
     return 'https://docs.google.com/spreadsheets/d/e/' + C.PUBLISH_ID + '/pub?gid=' + gid + '&single=true&output=csv';
   }
-  function parseCSV(text) {            // turns CSV text into a list of {column: value} objects
+  function parseRows(text) {           // turns CSV text into a list of rows (each a list of cells)
     var rows = [], row = [], cell = '', q = false, i, ch;
     for (i = 0; i < text.length; i++) {
       ch = text[i];
@@ -23,17 +23,20 @@
       else if (ch !== '\r') cell += ch;
     }
     if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-    var head = rows.shift() || [];
+    return rows;
+  }
+  function parseCSV(text) {            // turns CSV text into a list of {column: value} objects
+    var rows = parseRows(text), head = rows.shift() || [];
     return rows.map(function (r) {
       var o = {}; head.forEach(function (h, k) { o[h.trim()] = (r[k] || '').trim(); }); return o;
     });
   }
   function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
-  function fetchTab(gid) {
+  function fetchTab(gid, raw) {
     return fetch(csvUrl(gid)).then(function (r) {
       if (!r.ok) throw new Error('Could not load a sheet tab (HTTP ' + r.status + ').');
       return r.text();
-    }).then(parseCSV);
+    }).then(raw ? parseRows : parseCSV);
   }
   function addDays(d, n) { var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
   function weekStart(d) { var dow = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7; return addDays(d, -dow); } // Monday
@@ -181,14 +184,19 @@
     return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : v.slice(0, 10);
   }
   function renderLifts(rows) {
-    var by = {};                       // machine -> date -> {top weight, best estimated strength}
-    rows.forEach(function (r) {
-      var w = num(r['Weight (kg)']), reps = num(r['Reps']), d = liftDate(r.Date || ''), m = r.Machine;
-      if (!m || w === null || !d) return;
-      var est = w * (1 + (reps || 1) / 30);
-      var day = ((by[m] = by[m] || {})[d] = by[m][d] || { top: 0, est: 0 });
-      day.top = Math.max(day.top, w); day.est = Math.max(day.est, est);
-    });
+    // Layout: row 1 = dates (one per pair of columns), row 2 = Weight/Reps labels, column A = machine names.
+    var by = {}, dates = rows[0] || [], j, i;
+    for (j = 1; j < dates.length; j++) {
+      var d = liftDate((dates[j] || '').trim());
+      if (!d) continue;                                  // no date typed above this pair -> skip it
+      for (i = 2; i < rows.length; i++) {
+        var m = (rows[i][0] || '').trim(), w = num(rows[i][j]), reps = num(rows[i][j + 1]);
+        if (!m || w === null) continue;
+        var est = w * (1 + (reps || 1) / 30);
+        var day = ((by[m] = by[m] || {})[d] = by[m][d] || { top: 0, est: 0 });
+        day.top = Math.max(day.top, w); day.est = Math.max(day.est, est);
+      }
+    }
     var sel = document.getElementById('machine'), chart = null;
     C.MACHINES.forEach(function (m) { var o = el('option', m); o.value = m; sel.appendChild(o); });
     function series(m) { var o = by[m] || {}; return Object.keys(o).sort().map(function (d) { return { date: d, top: o[d].top, est: o[d].est }; }); }
@@ -215,7 +223,7 @@
     status.textContent = 'Setup needed: paste your "Publish to web" code into PUBLISH_ID in config.js (see README).';
     status.className = 'error'; return;
   }
-  Promise.all([fetchTab(C.GIDS.nutrition), fetchTab(C.GIDS.activity), fetchTab(C.GIDS.body), fetchTab(C.GIDS.lifts)])
+  Promise.all([fetchTab(C.GIDS.nutrition), fetchTab(C.GIDS.activity), fetchTab(C.GIDS.body), fetchTab(C.GIDS.lifts, true)])
     .then(function (t) {
       var today = todayStr();
       var days = buildDays(maxPerDay(t[0], 'Nutrition calories (kcal)'), maxPerDay(t[1], 'Total Calories (kcal)'), today);

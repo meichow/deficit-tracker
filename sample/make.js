@@ -12,6 +12,3 @@ for (var i = 0; i < 20; i++) {
 }
 fs.writeFileSync(dir + '/856013986.csv', nut.join('\n')); fs.writeFileSync(dir + '/88276639.csv', act.join('\n'));
 fs.writeFileSync(dir + '/416875089.csv', body.join('\n'));
-var lifts = ['Date,Machine,Weight (kg),Reps'];
-['Leg press', 'Chest press', 'Hip thrust'].forEach(function (m, k) { for (var i = 0; i < 6; i++) lifts.push(d(i * 3) + ',' + m + ',' + (40 + k * 10 + i * 2.5) + ',' + (8 + (i % 3))); });
-fs.writeFileSync(dir + '/222712967.csv', lifts.join('\n'));
