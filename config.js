@@ -16,7 +16,7 @@ window.CONFIG = {
   // Paste the code from your "Publish to web" link here (the long part after /d/e/ and before /pub).
   // Example link: https://docs.google.com/spreadsheets/d/e/2PACX-1vABC.../pub?output=csv
   //                                                   this part ^^^^^^^^^^^^^^
-  PUBLISH_ID: '',
+  PUBLISH_ID: '2PACX-1vRnQYwgJZuoz3DrUlhbqnjoW-QZ19uzl3mHpCw_mCk7Eyck5r0LuX74OOrl_OUocrNnZwFe8BluydJH',
 
   // Tab ids (the gid= number in the sheet's address bar). Already filled in for your sheet.
   GIDS: { nutrition: 856013986, activity: 88276639, body: 416875089 }
