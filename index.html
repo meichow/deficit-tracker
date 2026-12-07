@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- index.html - the page layout. The logic is in app.js, the settings in config.js. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cut tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Cut tracker</h1>
+      <p id="status" class="muted">Loading…</p>
+    </header>
+
+    <section class="cards" id="cards"></section>
+
+    <section class="panel">
+      <h2>Daily deficit (kcal)</h2>
+      <div class="chart"><canvas id="c-daily"></canvas></div>
+      <p class="muted small"><span class="dot assumed"></span> Assumed maintenance: under <span id="thr"></span> kcal eaten, so the day counts as 0.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Weekly and monthly totals</h2>
+      <div class="tables">
+        <table id="t-week"></table>
+        <table id="t-month"></table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Weight (kg)</h2>
+      <div class="chart"><canvas id="c-weight"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h2>Body fat (%)</h2>
+      <div class="chart"><canvas id="c-fat"></canvas></div>
+    </section>
+
+    <section class="panel">
+      <h2>Days</h2>
+      <div class="scroll"><table id="t-days"></table></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
