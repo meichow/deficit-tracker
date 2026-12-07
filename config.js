@@ -19,5 +19,9 @@ window.CONFIG = {
   PUBLISH_ID: '2PACX-1vRnQYwgJZuoz3DrUlhbqnjoW-QZ19uzl3mHpCw_mCk7Eyck5r0LuX74OOrl_OUocrNnZwFe8BluydJH',
 
   // Tab ids (the gid= number in the sheet's address bar). Already filled in for your sheet.
-  GIDS: { nutrition: 856013986, activity: 88276639, body: 416875089 }
+  GIDS: { nutrition: 856013986, activity: 88276639, body: 416875089, lifts: 222712967 },
+
+  // Machines shown in the Lifts section (the dropdown in the sheet's Lifts tab uses the same names).
+  MACHINES: ['Leg press', 'Leg curl', 'Leg extension', 'Ab machine', 'Shoulder press', 'Chest press',
+             'Diverging seated row', 'Lat pulldown', 'Rear delts', 'Lateral raises', 'Hip thrust']
 };

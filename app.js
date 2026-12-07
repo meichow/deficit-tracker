@@ -70,7 +70,9 @@
     Object.keys(burned).forEach(function (d) {
       if (d < C.START_DATE || d >= today || eaten[d] === undefined) return; // skip days with missing data, and today (unfinished)
       var assumed = eaten[d] < C.MIN_LOGGED_KCAL;
-      out.push({ date: d, burned: burned[d], eaten: eaten[d], assumed: assumed,
+      // Incomplete logging: assume you ate exactly what you burned (so deficit = 0). The low logged value is kept in 'logged'.
+      out.push({ date: d, burned: burned[d], logged: eaten[d], assumed: assumed,
+                 eaten: assumed ? burned[d] : eaten[d],
                  deficit: assumed ? 0 : Math.round(burned[d] - eaten[d]) });
     });
     return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
@@ -168,8 +170,43 @@
 
     table('t-days', ['Date', 'Burned', 'Eaten', 'Deficit', ''],
       days.slice().reverse().map(function (d) {
-        return [d.date, r0(d.burned), r0(d.eaten), signed(d.deficit), d.assumed ? { tag: 'assumed maintenance' } : ''];
+        return [d.date, r0(d.burned), r0(d.eaten), signed(d.deficit), d.assumed ? { tag: 'assumed maintenance (logged ' + r0(d.logged) + ')' } : ''];
       }));
+  }
+
+
+  // ---------- lifts ----------
+  function liftDate(v) {              // accepts 2026-12-07 or 07/12/2026
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+    return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : v.slice(0, 10);
+  }
+  function renderLifts(rows) {
+    var by = {};                       // machine -> date -> {top weight, best estimated strength}
+    rows.forEach(function (r) {
+      var w = num(r['Weight (kg)']), reps = num(r['Reps']), d = liftDate(r.Date || ''), m = r.Machine;
+      if (!m || w === null || !d) return;
+      var est = w * (1 + (reps || 1) / 30);
+      var day = ((by[m] = by[m] || {})[d] = by[m][d] || { top: 0, est: 0 });
+      day.top = Math.max(day.top, w); day.est = Math.max(day.est, est);
+    });
+    var sel = document.getElementById('machine'), chart = null;
+    C.MACHINES.forEach(function (m) { var o = el('option', m); o.value = m; sel.appendChild(o); });
+    function series(m) { var o = by[m] || {}; return Object.keys(o).sort().map(function (d) { return { date: d, top: o[d].top, est: o[d].est }; }); }
+    function draw() {
+      var s = series(sel.value);
+      if (chart) chart.destroy();
+      chart = new Chart(document.getElementById('c-lift'), { type: 'line',
+        data: { labels: s.map(function (p) { return p.date.slice(5); }), datasets: [
+          { label: 'Top weight (kg)', data: s.map(function (p) { return p.top; }), borderColor: '#3ecf8e', pointRadius: 3, tension: 0.2 },
+          { label: 'Estimated strength (kg)', data: s.map(function (p) { return +p.est.toFixed(1); }), borderColor: '#5aa2ff', pointRadius: 3, tension: 0.2, borderDash: [5, 4] }] },
+        options: { scales: { y: { grace: '10%' } } } });
+    }
+    sel.addEventListener('change', draw); draw();
+    table('t-lifts', ['Machine', 'Latest', 'Best', 'Change'], C.MACHINES.map(function (m) {
+      var s = series(m); if (!s.length) return [m, '–', '–', '–'];
+      var last = s[s.length - 1].top, best = Math.max.apply(null, s.map(function (p) { return p.top; }));
+      return [m, last + ' kg', best + ' kg', signed(+(last - s[0].top).toFixed(1)) + ' kg'];
+    }));
   }
 
   // ---------- start ----------
@@ -178,11 +215,12 @@
     status.textContent = 'Setup needed: paste your "Publish to web" code into PUBLISH_ID in config.js (see README).';
     status.className = 'error'; return;
   }
-  Promise.all([fetchTab(C.GIDS.nutrition), fetchTab(C.GIDS.activity), fetchTab(C.GIDS.body)])
+  Promise.all([fetchTab(C.GIDS.nutrition), fetchTab(C.GIDS.activity), fetchTab(C.GIDS.body), fetchTab(C.GIDS.lifts)])
     .then(function (t) {
       var today = todayStr();
       var days = buildDays(maxPerDay(t[0], 'Nutrition calories (kcal)'), maxPerDay(t[1], 'Total Calories (kcal)'), today);
       render(days, dailyAverages(t[2], 'Weight (kg)'), dailyAverages(t[2], 'Body Fat (%)'), today);
+      renderLifts(t[3]);
       status.textContent = 'Updated ' + new Date().toLocaleString('en-GB') + ' · today (' + today + ') is excluded until it finishes';
     })
     .catch(function (e) { status.textContent = e.message; status.className = 'error'; });
